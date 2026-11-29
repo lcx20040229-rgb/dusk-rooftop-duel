@@ -1,5 +1,6 @@
-// render.js — everything drawn: the dusk rooftop stage and the two fighters
-// as hand-drawn vector silhouettes. No image files, no external art: every
+// render.js — everything drawn: the dusk rooftop stage and the two
+// fighters as hand-drawn vector silhouettes, plus sparks, floating damage
+// numbers and the super flash. No image files, no external art: every
 // pixel is code, so the look is original by construction.
 
 import { STAGE } from './physics.js';
@@ -56,25 +57,33 @@ export function drawStage(ctx, time) {
     ctx.fillRect(bx, by, 7, 10);
   }
 
-  // Bamboo grove at the right edge, dark against the sunset.
-  ctx.strokeStyle = '#160f26';
-  ctx.lineWidth = 7;
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 5; i++) {
-    const bx = 1180 + i * 22;
-    ctx.beginPath();
-    ctx.moveTo(bx, 620);
-    ctx.quadraticCurveTo(bx + 8 - i * 6, 420, bx + 26 - i * 10, 300 - i * 14);
-    ctx.stroke();
-  }
+  // Rooftop props: an air-conditioning box on the left, a blinking antenna
+  // and a water tower on the right, dark against the sunset.
+  ctx.fillStyle = '#241633';
+  ctx.fillRect(70, 520, 110, 80);
   ctx.fillStyle = '#160f26';
-  for (let i = 0; i < 5; i++) {
-    const bx = 1180 + i * 22 + 20 - i * 8;
-    const by = 320 - i * 16;
-    ctx.beginPath();
-    ctx.ellipse(bx, by, 34, 9, -0.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  ctx.fillRect(86, 540, 78, 6);
+  ctx.fillRect(86, 560, 78, 6);
+  ctx.strokeStyle = '#160f26';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(1150, 600);
+  ctx.lineTo(1150, 420);
+  ctx.stroke();
+  ctx.fillStyle = Math.floor(time / 30) % 2 === 0 ? '#ff5d3b' : '#7a1420';
+  ctx.beginPath();
+  ctx.arc(1150, 412, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#160f26';
+  ctx.fillRect(1000, 470, 90, 130);
+  ctx.beginPath();
+  ctx.moveTo(990, 470);
+  ctx.lineTo(1100, 470);
+  ctx.lineTo(1078, 430);
+  ctx.lineTo(1012, 430);
+  ctx.closePath();
+  ctx.fill();
 
   // Rooftop floor: dark tiles with a warm edge where the sun hits.
   ctx.fillStyle = '#3a2a4d';
@@ -99,26 +108,41 @@ function limb(ctx, x1, y1, x2, y2, width, color) {
   ctx.stroke();
 }
 
-/** Draw one fighter in the pose its state machine is in. */
+// Draw one fighter in the pose its state machine is in. The pose must read
+// at a glance: a low sweep crouches low with a leg along the floor, a throw
+// reaches both arms forward, a super glows, a crouch block ducks low.
 export function drawFighter(ctx, f, time) {
   const x = f.x;
   const y = f.y;
   const dir = f.facing;
   const bob = f.state === 'idle' ? Math.sin(time * 0.08 + f.x) * 2 : 0;
   const lean = f.state === 'hit' ? -0.32 * dir : f.state === 'block' ? 0.1 * dir : 0;
-  const crouch = f.state === 'block' ? 14 : f.state === 'attack' && f.move?.id === 'heavy' ? 8 : 0;
+  const isLow = f.state === 'attack' && f.move && f.move.key === 'low';
+  const isThrow = f.state === 'attack' && f.move && f.move.key === 'throw';
+  const isSuper = f.state === 'attack' && f.move && f.move.key === 'super';
+  const crouching = f.state === 'crouch' || (f.state === 'block' && f.crouchBlock) || isLow;
+  const crouch = crouching ? 62 : f.state === 'attack' && f.move && f.move.key === 'heavy' ? 8 : 0;
 
   // Ground shadow.
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.beginPath();
-  ctx.ellipse(x, STAGE.groundY + 8, f.state === 'ko' ? 78 : 46, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, STAGE.groundY + 8, f.state === 'ko' || f.state === 'down' ? 78 : 46, 9, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // A full meter burns around the fighter: the super is ready.
+  if (f.meter >= 100 && f.state !== 'ko' && f.state !== 'down') {
+    const pulse = 0.25 + 0.12 * Math.sin(time * 0.2);
+    ctx.fillStyle = `rgba(255, 183, 3, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(x, y - 95, 108, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.rotate(lean);
 
-  if (f.state === 'ko') {
+  if (f.state === 'ko' || f.state === 'down') {
     // Lying flat, arm flung out, stars circling.
     ctx.fillStyle = f.dark;
     ctx.fillRect(-62, -26, 124, 26);
@@ -139,14 +163,41 @@ export function drawFighter(ctx, f, time) {
     return;
   }
 
+  if (f.state === 'thrown') {
+    // Flung upside down through the air, limbs flailing.
+    ctx.rotate(2.6);
+    ctx.fillStyle = f.color;
+    ctx.beginPath();
+    ctx.moveTo(-20, -10);
+    ctx.lineTo(20, -10);
+    ctx.lineTo(16, -72);
+    ctx.lineTo(-16, -72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f2c9a0';
+    ctx.beginPath();
+    ctx.arc(4, -88, 15, 0, Math.PI * 2);
+    ctx.fill();
+    limb(ctx, 0, -20, -26, 10, 14, f.dark);
+    limb(ctx, 0, -20, 24, 8, 14, f.dark);
+    limb(ctx, 0, -66, 22, -52, 12, f.color);
+    limb(ctx, 0, -66, -20, -58, 12, f.dark);
+    ctx.restore();
+    return;
+  }
+
   const hipY = -96 + crouch;
   const shoulderY = -158 + crouch;
   const headY = -176 + crouch;
 
-  // Legs: stance, walk cycle, jump tuck, or the extended kick of an attack.
+  // Legs: stance, walk cycle, jump tuck, the low sweep along the floor,
+  // or the planted lunge of a heavy strike.
   const walkSwing = f.state === 'walk' ? Math.sin(f.walkPhase * 0.55) * 16 : 0;
   const airborne = !f.onGround;
-  if (f.state === 'attack' && f.move?.id === 'heavy') {
+  if (isLow) {
+    limb(ctx, 0, hipY, -30 * dir, 0, 15, f.dark);
+    limb(ctx, 0, hipY, 88 * dir, -8, 15, f.dark);
+  } else if (f.state === 'attack' && f.move && f.move.key === 'heavy') {
     limb(ctx, 0, hipY, -26 * dir, 0, 15, f.dark);
     limb(ctx, 0, hipY, 52 * dir, -6, 15, f.dark);
   } else if (f.state === 'airAttack' || airborne) {
@@ -172,7 +223,24 @@ export function drawFighter(ctx, f, time) {
   ctx.fillRect(-20, hipY - 8, 40, 2);
 
   // Arms and weapon, posed per state.
-  if (f.state === 'block') {
+  if (isSuper) {
+    // Both arms raised, energy crackling between the fists.
+    const wave = Math.sin(time * 0.3) * 6;
+    limb(ctx, 0, shoulderY + 8, -18 * dir, shoulderY - 56 + wave, 12, f.color);
+    limb(ctx, 0, shoulderY + 8, 20 * dir, shoulderY - 58 - wave, 12, f.color);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(2 * dir, shoulderY - 64, 12 + wave * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.arc(2 * dir, shoulderY - 64, 7, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (isThrow) {
+    // Both arms reach forward to grab.
+    limb(ctx, 0, shoulderY + 8, 46 * dir, shoulderY - 4, 13, f.color);
+    limb(ctx, 0, shoulderY + 8, 44 * dir, shoulderY + 24, 13, f.dark);
+  } else if (f.state === 'block') {
     limb(ctx, 0, shoulderY + 8, 34 * dir, shoulderY - 6, 12, f.color);
     limb(ctx, 0, shoulderY + 8, 30 * dir, shoulderY + 22, 12, f.dark);
     ctx.strokeStyle = f.accent;
@@ -181,14 +249,14 @@ export function drawFighter(ctx, f, time) {
     ctx.arc(34 * dir, shoulderY + 8, 16, -1.2, 1.2);
     ctx.stroke();
   } else if (f.state === 'attack' && f.move) {
-    const extend = f.move.id === 'heavy' ? 108 : 62;
-    const armY = shoulderY + (f.move.id === 'heavy' ? 4 : 10);
+    const extend = f.move.key === 'heavy' ? 108 : isLow ? 88 : 62;
+    const armY = shoulderY + (f.move.key === 'heavy' ? 4 : 10);
     limb(ctx, 0, shoulderY + 8, extend * dir, armY, 13, f.color);
     limb(ctx, 0, shoulderY + 8, -14 * dir, shoulderY + 26, 12, f.dark);
     if (f.weapon === 'blade') {
       // Aoi's practice blade flashes out on a heavy strike.
       ctx.strokeStyle = '#dbeafe';
-      ctx.lineWidth = f.move.id === 'heavy' ? 7 : 5;
+      ctx.lineWidth = f.move.key === 'heavy' ? 7 : 5;
       ctx.beginPath();
       ctx.moveTo(extend * dir, armY);
       ctx.lineTo((extend + 58) * dir, armY - 14);
@@ -235,7 +303,7 @@ export function drawFighter(ctx, f, time) {
   ctx.restore();
 }
 
-/** Hit sparks: a starburst of lines plus hot dots, frozen mid-burst. */
+// Hit sparks: a starburst of lines plus hot dots, frozen mid-burst.
 export function drawSparks(ctx, particles) {
   for (const p of particles) {
     const life = p.life / p.maxLife;
@@ -257,7 +325,7 @@ export function drawSparks(ctx, particles) {
   ctx.globalAlpha = 1;
 }
 
-/** Floating combat text: damage numbers and BLOCK callouts. */
+// Floating combat text: damage numbers, BLOCK and THROW callouts.
 export function drawFloaters(ctx, floaters) {
   for (const t of floaters) {
     ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
@@ -270,4 +338,11 @@ export function drawFloaters(ctx, floaters) {
     ctx.fillText(t.text, t.x, t.y);
   }
   ctx.globalAlpha = 1;
+}
+
+// The full-screen white flash of a super landing.
+export function drawSuperFlash(ctx, alpha) {
+  if (alpha <= 0) return;
+  ctx.fillStyle = `rgba(255, 240, 200, ${alpha})`;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 }

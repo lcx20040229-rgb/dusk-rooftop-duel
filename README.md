@@ -18,11 +18,19 @@ every sound is drawn and synthesized in code.
 - **Moves with distinct reach and recovery:** a jab is fast and short (2
   frames of recovery); a heavy strike reaches far but takes 12 frames to
   recover — whiff it and eat a punish. Jump kicks cross over low attacks.
+- **Low sweep:** crouching leg sweep that beats a standing guard (crouch
+  to block it) but takes 16 frames to recover — whiff it and eat a punish.
+- **Throw:** a close-range grab that beats every guard; whiff it and the
+  24-frame recovery leaves you wide open.
+- **Super meter:** landing hits, taking hits and blocking all build meter;
+  a full meter unlocks the Dusk Breaker super (26 damage, full-screen
+  flash, long hitstop, slow-motion finish).
 - **Blocking reads:** hold away from your opponent (or hold H / /) to block;
   a blocked heavy still chips 1 HP, and a blocked attack leaves its user
   open.
-- **Feel:** 3–5 frames of hitstop on every landing blow, hit sparks,
-  screen shake, knockback, a slow-motion K.O. and a winner's pose.
+- **Feel:** graded hitstop and screen shake (light / heavy / super),
+  hit sparks, floating damage numbers, knockback, a slow-motion K.O. and
+  a winner's pose.
 - **Sound:** all effects are synthesized with WebAudio — no audio files.
 
 ## Controls
@@ -31,8 +39,12 @@ every sound is drawn and synthesized in code.
 | --- | --- | --- |
 | Move | A / D | Arrow keys |
 | Jump | W | Arrow Up |
+| Crouch | S | Arrow Down |
 | Jab | F | , (comma) |
 | Heavy | G | . (period) |
+| Low sweep | C | M |
+| Throw | T | Right Shift |
+| Super (full meter) | R | Enter |
 | Block | H, or hold away | /, or hold away |
 | Dash | double-tap A / D | double-tap Arrow Left / Right |
 
@@ -63,8 +75,8 @@ node serve.ts
 ## Screenshots
 
 The four images in `screenshots/` are real renders of this game's own code
-in headless Chrome, staged with `?shot=start|hit|block|ko` (see
-`shots.json`): the cover face-off, a heavy strike landing, a block, and the
+in headless Chrome, staged with `?shot=start|low|throw|ko` (see
+`shots.json`): the cover face-off, a low sweep landing, a throw, and the
 K.O.
 
 ## License

@@ -1,6 +1,6 @@
-// audio.js — all sound is synthesized with WebAudio: no audio files, no
+// audio.js — every sound is synthesized with WebAudio: no audio files, no
 // network, nothing to license. A short noise burst for a hit, a metallic
-// ping for a block, a low boom for a KO.
+// ping for a block, a low boom for a K.O., and a rising charge for a super.
 
 export class SoundBank {
   constructor() {
@@ -70,6 +70,17 @@ export class SoundBank {
 
   playDash() {
     this._noise(0.09, 0.12, 2400);
+  }
+
+  playThrow() {
+    this._noise(0.16, 0.4, 700);
+    this._tone(320, 0.16, 'square', 0.18, 90);
+  }
+
+  playSuper() {
+    this._tone(180, 0.5, 'sawtooth', 0.28, 1400);
+    this._noise(0.5, 0.45, 2400);
+    this._tone(880, 0.3, 'triangle', 0.2, 1760);
   }
 
   playKO() {

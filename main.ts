@@ -1,7 +1,8 @@
-// main.ts — the entry program (Node 22, standard library only). It copies
-// this repository's game/ and screenshots/ into the output directory and
-// writes /output/dossier.json with the vendored make.fun library.
-// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
+// main.ts — the entry program for Dusk Rooftop Duel v2 (Node 22, standard
+// library only). It copies this repository's game/ and screenshots/ into
+// the output directory and writes /output/dossier.json with the vendored
+// make.fun library. Outside the grader, MAKEFUN_OUTPUT_DIR stands in for
+// /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 //
 // Paths are resolved from this file's own location (import.meta.url), never
